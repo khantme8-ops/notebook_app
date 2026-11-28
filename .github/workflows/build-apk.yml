@@ -22,7 +22,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # 2. JDK 17 (Flutter 3.27+ က JDK 17 လိုသ�်)
+      # 2. JDK 17 (Flutter 3.27+ က JDK 17 လိုသည်)
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -122,8 +122,10 @@ jobs:
         run: flutter test
 
       # 11. Release APK build
+      #     --no-tree-shake-icons: notebook icons ကို dynamic IconData နဲ့
+      #     သိမ်းထားတာမို့ tree-shaking ကို ပိတ်ရပါသည်။
       - name: Build release APK
-        run: flutter build apk --release
+        run: flutter build apk --release --no-tree-shake-icons
 
       # 12. APK ကို ဖော်ရွေအမည်ပေးခြင်း
       - name: Rename APK
@@ -143,7 +145,7 @@ jobs:
 
       # 14. (ရွေးချယ်နိုင်သည်) AAB ကိုပါ ထုတ်ချင်လျှင် အောက်ကို ဖွင့်ပါ
       # - name: Build release AAB
-      #   run: flutter build appbundle --release
+      #   run: flutter build appbundle --release --no-tree-shake-icons
       #
       # - name: Upload AAB artifact
       #   uses: actions/upload-artifact@v4
