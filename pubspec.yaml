@@ -1,7 +1,7 @@
 name: notebook_app
 description: A professional, offline-first note taking app built with Flutter.
 publish_to: 'none'
-version: 1.1.0+2
+version: 1.2.0+3
 
 environment:
   sdk: '>=3.6.0 <4.0.0'
