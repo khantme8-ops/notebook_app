@@ -1,0 +1,153 @@
+name: Build Android APK
+
+# ဘယ်အချိန် run မလဲ
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch: {}   # Actions tab ကနေ ကိုယ်တိုင် run နိုင်ရန်
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    name: Build release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      # 1. Code ကို ယူခြင်း
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # 2. JDK 17 (Flutter 3.27+ က JDK 17 လိုသ�်)
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+
+      # 3. Flutter stable + pub cache
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.27.4'
+          channel: 'stable'
+          cache: true
+
+      - name: Flutter version
+        run: flutter --version
+
+      # 4. lib/ နဲ့ test/ ကို ယာယီ backup
+      - name: Back up Dart sources
+        run: |
+          mkdir -p /tmp/backup
+          cp -r lib /tmp/backup/lib
+          if [ -d test ]; then cp -r test /tmp/backup/test; fi
+          cp pubspec.yaml /tmp/backup/pubspec.yaml
+          if [ -f analysis_options.yaml ]; then cp analysis_options.yaml /tmp/backup/analysis_options.yaml; fi
+          if [ -f README.md ]; then cp README.md /tmp/backup/README.md; fi
+          if [ -f BUILD_APK.md ]; then cp BUILD_APK.md /tmp/backup/BUILD_APK.md; fi
+          if [ -f .gitignore ]; then cp .gitignore /tmp/backup/gitignore; fi
+
+      # 5. android/ folder ကို အလိုအလျောက် ဖန်တီးခြင်း
+      #    (repo ထဲမှာ android/ မပါလျှင် ဒီ step က ဖန်တီးပေးသည်)
+      - name: Generate Android platform folder
+        run: |
+          if [ ! -d android ]; then
+            flutter create . --platforms=android \
+              --project-name notebook_app \
+              --org com.example
+          else
+            echo "android/ already exists — skipping flutter create"
+          fi
+
+      # 6. android/ ထဲမှာ binary ဖိုင်များ (gradle wrapper jar, launcher icons)
+      #    မပါလျှင် Flutter ရဲ့ default scaffold ကနေ ကူးထည့်ခြင်း
+      - name: Fill in missing Android binary assets
+        run: |
+          MISSING=0
+          [ -f android/gradle/wrapper/gradle-wrapper.jar ] || MISSING=1
+          [ -f android/app/src/main/res/mipmap-hdpi/ic_launcher.png ] || MISSING=1
+          if [ "$MISSING" = "1" ]; then
+            echo "Scaffolding a reference Flutter project to copy binary assets..."
+            rm -rf /tmp/scaffold
+            mkdir -p /tmp/scaffold
+            ( cd /tmp/scaffold && flutter create --platforms=android \
+                --project-name notebook_app --org com.example ref_app )
+            mkdir -p android/gradle/wrapper
+            cp -n /tmp/scaffold/ref_app/android/gradle/wrapper/gradle-wrapper.jar \
+                  android/gradle/wrapper/ || true
+            for d in /tmp/scaffold/ref_app/android/app/src/main/res/mipmap-*; do
+              name=$(basename "$d")
+              mkdir -p "android/app/src/main/res/$name"
+              cp -n "$d"/*.png "android/app/src/main/res/$name/" || true
+            done
+          else
+            echo "Android binary assets already present"
+          fi
+          ls -lh android/gradle/wrapper/ || true
+
+      # 7. Backup ထားတဲ့ source တွေ ပြန်ထည့်ခြင်း
+      - name: Restore Dart sources
+        run: |
+          rm -rf lib
+          cp -r /tmp/backup/lib lib
+          if [ -d /tmp/backup/test ]; then
+            rm -rf test
+            cp -r /tmp/backup/test test
+          fi
+          cp /tmp/backup/pubspec.yaml pubspec.yaml
+          if [ -f /tmp/backup/analysis_options.yaml ]; then
+            cp /tmp/backup/analysis_options.yaml analysis_options.yaml
+          fi
+          if [ -f /tmp/backup/README.md ]; then cp /tmp/backup/README.md README.md; fi
+          if [ -f /tmp/backup/BUILD_APK.md ]; then cp /tmp/backup/BUILD_APK.md BUILD_APK.md; fi
+          if [ -f /tmp/backup/gitignore ]; then cp /tmp/backup/gitignore .gitignore; fi
+
+      # 8. Dependencies
+      - name: Install dependencies
+        run: flutter pub get
+
+      # 9. Static analysis (fail ဖြစ်လျှင် build ကို မရပ်ပါ — log မှာ ကြည့်နိုင်ရန်)
+      - name: Analyze
+        continue-on-error: true
+        run: flutter analyze
+
+      # 10. Tests (fail ဖြစ်လျှင် build ကို မရပ်ပါ)
+      - name: Run tests
+        continue-on-error: true
+        run: flutter test
+
+      # 11. Release APK build
+      - name: Build release APK
+        run: flutter build apk --release
+
+      # 12. APK ကို ဖော်ရွေအမည်ပေးခြင်း
+      - name: Rename APK
+        run: |
+          mkdir -p dist
+          cp build/app/outputs/flutter-apk/app-release.apk dist/notebook-app-release.apk
+          ls -lh dist/
+
+      # 13. Artifact အဖြစ် တင်ခြင်း
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: notebook-app-apk
+          path: dist/notebook-app-release.apk
+          retention-days: 30
+          if-no-files-found: error
+
+      # 14. (ရွေးချယ်နိုင်သည်) AAB ကိုပါ ထုတ်ချင်လျှင် အောက်ကို ဖွင့်ပါ
+      # - name: Build release AAB
+      #   run: flutter build appbundle --release
+      #
+      # - name: Upload AAB artifact
+      #   uses: actions/upload-artifact@v4
+      #   with:
+      #     name: notebook-app-aab
+      #     path: build/app/outputs/bundle/release/app-release.aab
+      #     retention-days: 30
