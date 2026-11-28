@@ -25,7 +25,7 @@ class NotebookApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
-      providers: <SingleChildWidget>[
+      providers: [
         ChangeNotifierProvider<SettingsProvider>.value(value: settings),
         ChangeNotifierProvider<NotesProvider>(
           create: (_) => NotesProvider()..load(),
@@ -35,7 +35,7 @@ class NotebookApp extends StatelessWidget {
         ),
       ],
       child: Consumer<SettingsProvider>(
-        builder: (BuildContext context, SettingsProvider s, Widget? _) {
+        builder: (BuildContext context, SettingsProvider s, Widget? child) {
           return MaterialApp(
             title: AppConstants.appName,
             debugShowCheckedModeBanner: false,
