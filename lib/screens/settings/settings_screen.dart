@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants/app_constants.dart';
+import '../../core/constants/developer_info.dart';
 import '../../providers/notebooks_provider.dart';
 import '../../providers/notes_provider.dart';
 import '../../providers/settings_provider.dart';
+import '../developer/developer_connect_screen.dart';
 
 /// App preferences and statistics.
 class SettingsScreen extends StatelessWidget {
@@ -146,6 +148,33 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 24),
+          const _SectionHeader(title: 'Developer'),
+          Card(
+            child: ListTile(
+              leading: Container(
+                width: 40,
+                height: 40,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.primary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(Icons.person_pin_circle_outlined,
+                    color: theme.colorScheme.primary, size: 21),
+              ),
+              title: const Text('Developer Connect'),
+              subtitle: Text(
+                '${DeveloperInfo.name} \u00b7 @${DeveloperInfo.telegramHandle}',
+              ),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const DeveloperConnectScreen(),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 24),
           const _SectionHeader(title: 'About'),
           Card(
             child: Column(
@@ -153,7 +182,7 @@ class SettingsScreen extends StatelessWidget {
                 const ListTile(
                   leading: Icon(Icons.info_outline_rounded),
                   title: Text(AppConstants.appName),
-                  subtitle: Text('Version 1.0.0'),
+                  subtitle: Text('Version ${DeveloperInfo.appVersion}'),
                 ),
                 const Divider(height: 1),
                 const ListTile(

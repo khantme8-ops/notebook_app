@@ -7,6 +7,7 @@ import '../../providers/notes_provider.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/note_actions_sheet.dart';
 import '../../widgets/note_card.dart';
+import '../developer/developer_connect_screen.dart';
 import '../trash/trash_screen.dart';
 import 'note_editor_screen.dart';
 
@@ -39,6 +40,15 @@ class NotesScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Notes'),
         actions: <Widget>[
+          IconButton(
+            tooltip: 'Developer Connect',
+            icon: const Icon(Icons.person_pin_circle_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const DeveloperConnectScreen(),
+              ),
+            ),
+          ),
           IconButton(
             tooltip: 'Trash',
             icon: const Icon(Icons.delete_outline_rounded),
