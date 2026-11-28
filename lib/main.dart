@@ -35,7 +35,7 @@ class NotebookApp extends StatelessWidget {
         ),
       ],
       child: Consumer<SettingsProvider>(
-        builder: (BuildContext context, SettingsProvider s, _) {
+        builder: (BuildContext context, SettingsProvider s, Widget? _) {
           return MaterialApp(
             title: AppConstants.appName,
             debugShowCheckedModeBanner: false,
