@@ -1,10 +1,7 @@
 # Offline Music Player
 
-Flutter Android project folder.
+Upload the original project archive `offline_music_player (11).zip` into this folder.
 
-The dedicated GitHub Actions workflow is:
-`.github/workflows/build-offline-music-player.yml`
+The GitHub Actions workflow at `.github/workflows/build-offline-music-player.yml` will unpack the ZIP and build the Android release APK automatically.
 
-Place the complete contents of the supplied `offline_music_player (11).zip` archive in this folder (so this folder contains `pubspec.yaml`, `lib/`, `android/`, `assets/`, and `test/`). Then push to `main` to build the APK automatically.
-
-The APK will be available from the workflow run under Artifacts as `offline-music-player-apk`.
+The APK artifact name is `offline-music-player-apk`.
