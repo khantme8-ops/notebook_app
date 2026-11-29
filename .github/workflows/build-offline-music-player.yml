@@ -5,11 +5,7 @@ on:
   push:
     branches: [main, master]
     paths:
-      - "offline_music_player/pubspec.yaml"
-      - "offline_music_player/lib/**"
-      - "offline_music_player/android/**"
-      - "offline_music_player/assets/**"
-      - "offline_music_player/test/**"
+      - "offline_music_player/offline_music_player*.zip"
 
 permissions:
   contents: read
@@ -32,6 +28,8 @@ jobs:
           cache: true
       - name: Configure Flutter SDK path
         run: printf 'flutter.sdk=%s\n' "$FLUTTER_ROOT" > android/local.properties
+      - name: Unpack uploaded project ZIP
+        run: unzip -oq "offline_music_player (11).zip" -d .
       - name: Install dependencies
         run: flutter pub get
       - name: Build release APK
