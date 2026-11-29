@@ -10,7 +10,6 @@ on:
       - "offline_music_player/android/**"
       - "offline_music_player/assets/**"
       - "offline_music_player/test/**"
-      - ".github/workflows/build-offline-music-player.yml"
 
 permissions:
   contents: read
