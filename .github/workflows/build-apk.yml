@@ -82,17 +82,20 @@ jobs:
               android/gradle/wrapper/
           fi
 
-          # Replace every mipmap PNG, including ic_launcher_foreground.png.
+          # Replace the complete mipmap directories, not just matching PNG files.
+          # This removes stale/broken launcher files left by earlier scaffold versions.
           for d in /tmp/scaffold/ref_app/android/app/src/main/res/mipmap-*; do
             name=$(basename "$d")
+            rm -rf "android/app/src/main/res/$name"
             mkdir -p "android/app/src/main/res/$name"
-            find "$d" -maxdepth 1 -type f -name '*.png' -exec cp -f {} "android/app/src/main/res/$name/" \;
+            cp -a "$d/." "android/app/src/main/res/$name/"
           done
 
-          echo "Launcher PNG resources replaced with Flutter-generated valid assets."
-          file android/app/src/main/res/mipmap-*/ic_launcher*.png
+          echo "Final launcher resources:"
+          find android/app/src/main/res -maxdepth 2 -type f \\( -path '*/mipmap-*/*' -o -path '*/mipmap/*' \\) -print
+          file android/app/src/main/res/mipmap-*/*.png 2>/dev/null || true
           ls -lh android/gradle/wrapper/
-          
+
       # 7. Backup ထားတဲ့ source တွေ ပြန်ထည့်ခြင်း
       - name: Restore Dart sources
         run: |
