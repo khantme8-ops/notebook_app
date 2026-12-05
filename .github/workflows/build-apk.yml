@@ -66,30 +66,33 @@ jobs:
 
       # 6. android/ ထဲမှာ binary ဖိုင်များ (gradle wrapper jar, launcher icons)
       #    မပါလျှင် Flutter ရဲ့ default scaffold ကနေ ကူးထည့်ခြင်း
-      - name: Fill in missing Android binary assets
+      # 6. Always replace launcher PNGs with known-good Flutter scaffold assets.
+      #    Existing repository PNGs may be malformed and fail AAPT2 resource compilation.
+      - name: Repair Android launcher resources
         run: |
-          MISSING=0
-          [ -f android/gradle/wrapper/gradle-wrapper.jar ] || MISSING=1
-          [ -f android/app/src/main/res/mipmap-hdpi/ic_launcher.png ] || MISSING=1
-          if [ "$MISSING" = "1" ]; then
-            echo "Scaffolding a reference Flutter project to copy binary assets..."
-            rm -rf /tmp/scaffold
-            mkdir -p /tmp/scaffold
-            ( cd /tmp/scaffold && flutter create --platforms=android \
-                --project-name notebook_app --org com.example ref_app )
-            mkdir -p android/gradle/wrapper
-            cp -n /tmp/scaffold/ref_app/android/gradle/wrapper/gradle-wrapper.jar \
-                  android/gradle/wrapper/ || true
-            for d in /tmp/scaffold/ref_app/android/app/src/main/res/mipmap-*; do
-              name=$(basename "$d")
-              mkdir -p "android/app/src/main/res/$name"
-              cp -n "$d"/*.png "android/app/src/main/res/$name/" || true
-            done
-          else
-            echo "Android binary assets already present"
-          fi
-          ls -lh android/gradle/wrapper/ || true
+          rm -rf /tmp/scaffold
+          mkdir -p /tmp/scaffold
+          ( cd /tmp/scaffold && flutter create --platforms=android \
+              --project-name notebook_app --org com.example ref_app )
 
+          # Ensure Gradle wrapper binary exists without overwriting a valid one.
+          mkdir -p android/gradle/wrapper
+          if [ ! -f android/gradle/wrapper/gradle-wrapper.jar ]; then
+            cp /tmp/scaffold/ref_app/android/gradle/wrapper/gradle-wrapper.jar \
+              android/gradle/wrapper/
+          fi
+
+          # Replace every mipmap PNG, including ic_launcher_foreground.png.
+          for d in /tmp/scaffold/ref_app/android/app/src/main/res/mipmap-*; do
+            name=$(basename "$d")
+            mkdir -p "android/app/src/main/res/$name"
+            find "$d" -maxdepth 1 -type f -name '*.png' -exec cp -f {} "android/app/src/main/res/$name/" \;
+          done
+
+          echo "Launcher PNG resources replaced with Flutter-generated valid assets."
+          file android/app/src/main/res/mipmap-*/ic_launcher*.png
+          ls -lh android/gradle/wrapper/
+          
       # 7. Backup ထားတဲ့ source တွေ ပြန်ထည့်ခြင်း
       - name: Restore Dart sources
         run: |
