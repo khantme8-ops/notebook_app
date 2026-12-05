@@ -82,8 +82,14 @@ jobs:
               android/gradle/wrapper/
           fi
 
-          # Replace the complete mipmap directories, not just matching PNG files.
-          # This removes stale/broken launcher files left by earlier scaffold versions.
+          # Remove the repository's stale adaptive-icon XML first.
+          # Flutter 3.27.4's generated mipmap PNGs do not provide the newer
+          # ic_launcher_foreground/ic_launcher_monochrome mipmap resources
+          # referenced by the old XML, so keeping that directory breaks AAPT.
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+
+          # Replace the complete density-specific mipmap directories with
+          # the known-good launcher PNGs from the generated Flutter scaffold.
           for d in /tmp/scaffold/ref_app/android/app/src/main/res/mipmap-*; do
             name=$(basename "$d")
             rm -rf "android/app/src/main/res/$name"
