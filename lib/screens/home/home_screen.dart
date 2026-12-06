@@ -5,7 +5,7 @@ import '../notes/notes_screen.dart';
 import '../search/search_screen.dart';
 import '../settings/settings_screen.dart';
 
-/// Root shell with a clean, minimal bottom navigation.
+/// Root shell with animated, minimal bottom navigation.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -61,17 +61,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 );
               },
             ),
-            iconTheme: WidgetStateProperty.resolveWith<IconThemeData?>(
-              (Set<WidgetState> states) {
-                final bool selected = states.contains(WidgetState.selected);
-                return IconThemeData(
-                  size: 22,
-                  color: selected
-                      ? colors.primary
-                      : colors.onSurfaceVariant,
-                );
-              },
-            ),
           ),
           child: NavigationBar(
             selectedIndex: _index,
@@ -80,28 +69,104 @@ class _HomeScreenState extends State<HomeScreen> {
             },
             height: 68,
             labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-            destinations: const <NavigationDestination>[
+            destinations: <NavigationDestination>[
               NavigationDestination(
-                icon: Icon(Icons.sticky_note_2_outlined),
-                selectedIcon: Icon(Icons.sticky_note_2_rounded),
+                icon: _AnimatedNavIcon(
+                  icon: Icons.note_alt_outlined,
+                  selectedIcon: Icons.note_alt_rounded,
+                  selected: _index == 0,
+                  activeColor: colors.primary,
+                  inactiveColor: colors.onSurfaceVariant,
+                ),
                 label: 'Notes',
               ),
               NavigationDestination(
-                icon: Icon(Icons.menu_book_outlined),
-                selectedIcon: Icon(Icons.menu_book_rounded),
+                icon: _AnimatedNavIcon(
+                  icon: Icons.library_books_outlined,
+                  selectedIcon: Icons.auto_stories_rounded,
+                  selected: _index == 1,
+                  activeColor: colors.primary,
+                  inactiveColor: colors.onSurfaceVariant,
+                ),
                 label: 'Notebooks',
               ),
               NavigationDestination(
-                icon: Icon(Icons.search_rounded),
-                selectedIcon: Icon(Icons.search_rounded),
+                icon: _AnimatedNavIcon(
+                  icon: Icons.search_outlined,
+                  selectedIcon: Icons.manage_search_rounded,
+                  selected: _index == 2,
+                  activeColor: colors.primary,
+                  inactiveColor: colors.onSurfaceVariant,
+                ),
                 label: 'Search',
               ),
               NavigationDestination(
-                icon: Icon(Icons.settings_outlined),
-                selectedIcon: Icon(Icons.settings_rounded),
+                icon: _AnimatedNavIcon(
+                  icon: Icons.tune_outlined,
+                  selectedIcon: Icons.tune_rounded,
+                  selected: _index == 3,
+                  activeColor: colors.primary,
+                  inactiveColor: colors.onSurfaceVariant,
+                ),
                 label: 'Settings',
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Swaps between distinct outline/filled glyphs with a short scale-and-turn
+/// transition whenever its destination becomes selected or unselected.
+class _AnimatedNavIcon extends StatelessWidget {
+  const _AnimatedNavIcon({
+    required this.icon,
+    required this.selectedIcon,
+    required this.selected,
+    required this.activeColor,
+    required this.inactiveColor,
+  });
+
+  final IconData icon;
+  final IconData selectedIcon;
+  final bool selected;
+  final Color activeColor;
+  final Color inactiveColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 28,
+      height: 28,
+      child: Center(
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 260),
+          reverseDuration: const Duration(milliseconds: 200),
+          switchInCurve: Curves.easeOutBack,
+          switchOutCurve: Curves.easeIn,
+          transitionBuilder: (Widget child, Animation<double> animation) {
+            final Animation<double> rotation = Tween<double>(
+              begin: -0.08,
+              end: 0,
+            ).animate(animation);
+            return FadeTransition(
+              opacity: animation,
+              child: ScaleTransition(
+                scale: animation,
+                child: RotationTransition(
+                  turns: rotation,
+                  child: child,
+                ),
+              ),
+            );
+          },
+          child: Icon(
+            selected ? selectedIcon : icon,
+            key: ValueKey<bool>(selected),
+            size: 23,
+            color: selected ? activeColor : inactiveColor,
           ),
         ),
       ),
