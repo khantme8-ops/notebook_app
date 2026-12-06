@@ -97,6 +97,15 @@ jobs:
             cp -a "$d/." "android/app/src/main/res/$name/"
           done
 
+          # The repository manifest explicitly requests @mipmap/ic_launcher_round.
+          # Flutter's generated scaffold only supplies ic_launcher.png, so create
+          # the matching round resource at every density to satisfy AAPT linking.
+          for d in android/app/src/main/res/mipmap-*; do
+            if [ -f "$d/ic_launcher.png" ]; then
+              cp "$d/ic_launcher.png" "$d/ic_launcher_round.png"
+            fi
+          done
+
           echo "Final launcher resources:"
           find android/app/src/main/res -maxdepth 2 -type f -name '*.png' -print
           file android/app/src/main/res/mipmap-*/*.png 2>/dev/null || true
