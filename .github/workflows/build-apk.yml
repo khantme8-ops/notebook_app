@@ -132,6 +132,26 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      # 9. Configure the persistent release signing key from repository secrets.
+      - name: Configure release signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$KEYSTORE_BASE64" || { echo "::error::Missing ANDROID_KEYSTORE_BASE64"; exit 1; }
+          test -n "$KEY_ALIAS" || { echo "::error::Missing ANDROID_KEY_ALIAS"; exit 1; }
+          test -n "$KEY_PASSWORD" || { echo "::error::Missing ANDROID_KEY_PASSWORD"; exit 1; }
+          test -n "$STORE_PASSWORD" || { echo "::error::Missing ANDROID_STORE_PASSWORD"; exit 1; }
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > android/app/upload-keystore.jks
+          cat > android/key.properties <<EOF
+          storePassword=$STORE_PASSWORD
+          keyPassword=$KEY_PASSWORD
+          keyAlias=$KEY_ALIAS
+          storeFile=upload-keystore.jks
+          EOF
       # 9. Static analysis (fail ဖြစ်လျှင် build ကို မရပ်ပါ — log မှာ ကြည့်နိုင်ရန်)
       - name: Analyze
         continue-on-error: true
@@ -146,7 +166,7 @@ jobs:
       #     --no-tree-shake-icons: notebook icons ကို dynamic IconData နဲ့
       #     သိမ်းထားတာမို့ tree-shaking ကို ပိတ်ရပါသည်။
       - name: Build release APK
-        run: flutter build apk --release --no-tree-shake-icons
+        run: flutter build apk --release --build-number "$GITHUB_RUN_NUMBER" --no-tree-shake-icons
 
       # 12. APK ကို ဖော်ရွေအမည်ပေးခြင်း
       - name: Rename APK
